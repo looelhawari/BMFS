@@ -1,0 +1,28 @@
+Case ID: case-001
+Artifact type: memory_dump
+Source: synthetic Volatility-flavored snapshot
+
+==== pslist (excerpt) ====
+PID  PPID Name              Command line
+4    0    System            -
+476  4    smss.exe          \SystemRoot\System32\smss.exe
+612  604  csrss.exe         %SystemRoot%\system32\csrss.exe ObjectDirectory=\Windows
+712  604  winlogon.exe      winlogon.exe
+868  712  lsass.exe         C:\Windows\system32\lsass.exe
+3144 868  lsass.exe         C:\Windows\system32\lsass.exe        <-- duplicate, suspicious
+3320 4096 powershell.exe    powershell -nop -w hidden -enc <base64>
+4288 3144 mimikatz.exe      mimikatz.exe "sekurlsa::logonpasswords"
+
+==== handles for PID 3144 ====
+0x214  Process            lsass.exe (868)        Access: 0x1f3fff (PROCESS_ALL_ACCESS)
+0x300  Token              user=NT AUTHORITY\SYSTEM
+0x404  File               \Device\PhysicalMemory  Read
+
+==== suspicious indicators ====
+- two lsass.exe processes (legitimate is exactly one)
+- mimikatz.exe binary observed in memory
+- sekurlsa::logonpasswords command-line argument
+- duplicated lsass with PROCESS_ALL_ACCESS handle
+- WDigest UseLogonCredential = 1 (passwords stored in plaintext)
+
+Expected verdict: Mimikatz / credential dumping (T1003.001)

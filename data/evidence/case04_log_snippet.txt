@@ -1,0 +1,24 @@
+Case ID: case-004
+Artifact type: log_snippet
+Source: synthetic Windows event-log excerpt
+
+2026-04-30T14:01:12Z  EID=4624  Logon Type=10 (RemoteInteractive)  user=svc_backup  src=10.0.0.42
+2026-04-30T14:01:13Z  EID=4672  Special privileges assigned: SeDebugPrivilege, SeTakeOwnershipPrivilege
+2026-04-30T14:01:18Z  EID=4688  Process Created: powershell.exe  cmdline="-nop -w hidden -enc <base64>"
+2026-04-30T14:01:19Z  EID=4688  Process Created: cmd.exe  parent=powershell.exe
+2026-04-30T14:01:21Z  EID=4663  Object Access: \\?\C:\Windows\System32\lsass.exe  AccessMask=0x1410
+2026-04-30T14:01:22Z  EID=1102  Audit Log Cleared by user=svc_backup
+2026-04-30T14:01:30Z  EID=4624  Logon Type=3 (Network)            user=svc_backup  src=10.0.0.99
+2026-04-30T14:01:35Z  EID=7045  Service Installed: name="UpdateSvc" image="\\?\C:\ProgramData\u.exe"
+
+==== indicators ====
+- service account with interactive logon (anomaly)
+- SeDebugPrivilege granted (used to access lsass)
+- encoded powershell + child cmd.exe (T1059.001)
+- direct lsass.exe access (T1003.001)
+- audit log cleared (T1070.001) — strong defense evasion signal
+- lateral logon to second host immediately after
+- new service installed (T1543.003)
+
+Expected verdict: Lateral movement + credential dump + log clearing
+(T1003.001, T1059.001, T1070.001, T1543.003, T1078)

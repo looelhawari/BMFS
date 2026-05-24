@@ -1,0 +1,33 @@
+Case ID: case-002
+Artifact type: pcap
+Source: synthetic 90-second capture
+
+==== flow summary ====
+src=10.0.0.42  dst=185.234.72.18  proto=tcp  dport=443
+  duration: 87.3s
+  bytes_out: 18420
+  bytes_in:  6112
+  packets:   188
+  jitter:    +/- 12s around 30s base interval
+
+==== TLS handshake ====
+SNI:       update.contoso-microsft.com   <- typosquatted domain
+JA3:       a0e9f5d64349fb13191bc781f81f42e1
+JA3S:      ec74a5c51106f0419184d0dd08fb05bc
+issuer:    Let's Encrypt R3
+not_before: 2026-04-30
+not_after:  2026-07-29
+
+==== beacon detection ====
+- inter-arrival times cluster around 30s with +/- 40% jitter (classic CS profile)
+- POST /api/v3/check  user-agent="Mozilla/5.0 (compatible; MSIE 10.0)"
+- response Content-Length is consistently 16 bytes (encrypted ack)
+
+==== indicators ====
+- typosquatted FQDN
+- Cobalt Strike-like JA3
+- jittered beacon at ~30s
+- low bytes_in/bytes_out ratio
+- HTTP method POST to /api/v3/check (Cobalt Strike Malleable C2 default)
+
+Expected verdict: Cobalt Strike Beacon (T1071.001, T1573)

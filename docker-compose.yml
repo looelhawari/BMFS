@@ -1,0 +1,127 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: bmafs-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+    restart: unless-stopped
+
+  agent_a0:
+    build: .
+    container_name: bmafs-a0
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - GROQ_API_KEY_A0=${GROQ_API_KEY_A0}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - REDIS_URL=redis://redis:6379/0
+      - BMAFS_HMAC_SECRET=${BMAFS_HMAC_SECRET:-dev-secret}
+      - BMAFS_AGENT_ID=A0
+    volumes:
+      - ./data/replicas:/app/data/replicas
+    restart: unless-stopped
+    command: ["python", "-m", "bmafs.orchestrator.runner", "--agent", "A0"]
+
+  agent_a1:
+    build: .
+    container_name: bmafs-a1
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - GROQ_API_KEY_A1=${GROQ_API_KEY_A1}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - REDIS_URL=redis://redis:6379/0
+      - BMAFS_HMAC_SECRET=${BMAFS_HMAC_SECRET:-dev-secret}
+      - BMAFS_AGENT_ID=A1
+    volumes:
+      - ./data/replicas:/app/data/replicas
+    restart: unless-stopped
+    command: ["python", "-m", "bmafs.orchestrator.runner", "--agent", "A1"]
+
+  agent_a2:
+    build: .
+    container_name: bmafs-a2
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - GROQ_API_KEY_A2=${GROQ_API_KEY_A2}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - REDIS_URL=redis://redis:6379/0
+      - BMAFS_HMAC_SECRET=${BMAFS_HMAC_SECRET:-dev-secret}
+      - BMAFS_AGENT_ID=A2
+    volumes:
+      - ./data/replicas:/app/data/replicas
+    restart: unless-stopped
+    command: ["python", "-m", "bmafs.orchestrator.runner", "--agent", "A2"]
+
+  agent_a3:
+    build: .
+    container_name: bmafs-a3
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - GROQ_API_KEY_A3=${GROQ_API_KEY_A3}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - REDIS_URL=redis://redis:6379/0
+      - BMAFS_HMAC_SECRET=${BMAFS_HMAC_SECRET:-dev-secret}
+      - BMAFS_AGENT_ID=A3
+    volumes:
+      - ./data/replicas:/app/data/replicas
+    restart: unless-stopped
+    command: ["python", "-m", "bmafs.orchestrator.runner", "--agent", "A3"]
+
+  agent_a4:
+    build: .
+    container_name: bmafs-a4
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - GROQ_API_KEY_A4=${GROQ_API_KEY_A4}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - REDIS_URL=redis://redis:6379/0
+      - BMAFS_HMAC_SECRET=${BMAFS_HMAC_SECRET:-dev-secret}
+      - BMAFS_AGENT_ID=A4
+    volumes:
+      - ./data/replicas:/app/data/replicas
+    restart: unless-stopped
+    command: ["python", "-m", "bmafs.orchestrator.runner", "--agent", "A4"]
+
+  webui:
+    build: .
+    container_name: bmafs-webui
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - BMAFS_HMAC_SECRET=${BMAFS_HMAC_SECRET:-dev-secret}
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data/replicas:/app/data/replicas
+      # Live-mount static frontend so HTML/CSS/JS edits are instant
+      # (Ctrl+Shift+R in the browser; no rebuild needed).
+      - ./bmafs/webui/static:/app/bmafs/webui/static
+      # Docker socket — lets the webui restart agent containers from the UI.
+      # On Windows Docker Desktop this path works because the daemon exposes
+      # /var/run/docker.sock inside the WSL2 VM that runs the containers.
+      - //var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+    command:
+      - "uvicorn"
+      - "bmafs.webui.server:app"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8501"

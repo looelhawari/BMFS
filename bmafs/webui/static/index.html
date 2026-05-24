@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMAFS — Byzantine-Robust Multi-Agent LLM Forensic Investigation System</title>
+  <meta name="description" content="CCY3302 Distributed Systems demo console for the BMAFS 5-agent Byzantine-fault-tolerant forensic system." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ============================================================ -->
+  <!-- STICKY NAV                                                   -->
+  <!-- ============================================================ -->
+  <header class="nav" id="nav">
+    <a href="#hero" class="nav-brand" aria-label="BMAFS home">
+      <span class="nav-brand-mark">B</span>
+      <span class="nav-brand-text">BMAFS</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#hero">Home</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#simulator">Live Simulator</a>
+      <a href="#scenarios">Scenarios</a>
+      <a href="#theory">Theory</a>
+      <a href="#team">Team</a>
+    </nav>
+    <div class="nav-meta">
+      <span class="ws-indicator" id="wsIndicator" title="WebSocket disconnected" aria-live="polite">
+        <span class="ws-dot"></span>
+        <span class="ws-label">offline</span>
+      </span>
+      <button class="nav-help" id="navHelpBtn" aria-label="Open help" title="Keyboard help (?)">?</button>
+    </div>
+  </header>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 1 — HERO                                             -->
+  <!-- ============================================================ -->
+  <section id="hero" class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="hero-content">
+      <p class="hero-tag">CCY3302 · Distributed Systems Security</p>
+      <h1 class="hero-title">
+        Byzantine-Robust Multi-Agent LLM Forensic Investigation System
+      </h1>
+      <p class="hero-sub">Watch consensus survive a hallucinating agent.</p>
+      <div class="hero-cta">
+        <a href="#simulator" class="btn btn-primary" id="ctaSimulator">Run Live Simulator</a>
+        <a href="#" class="btn btn-secondary" id="ctaPlaybook">Read the Design Doc</a>
+      </div>
+      <div class="hero-ring-wrap" aria-hidden="true">
+        <svg class="hero-ring" id="heroRing" viewBox="-160 -160 320 320" role="img" aria-label="Five agents arranged in a ring">
+          <g id="heroRingGroup"></g>
+        </svg>
+      </div>
+    </div>
+    <a href="#architecture" class="hero-scroll" aria-label="Scroll to architecture">
+      <svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 4v14m0 0l-6-6m6 6l6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 2 — ARCHITECTURE                                     -->
+  <!-- ============================================================ -->
+  <section id="architecture" class="section section-architecture">
+    <div class="section-head">
+      <p class="section-eyebrow">02 / Architecture</p>
+      <h2 class="section-title">Five agents, one bus, five replicated logs.</h2>
+      <p class="section-lede">Each agent runs a different LLM. They talk through a Redis bus and each maintains its own SQLite case-log replica. Hover an icon for details, click an agent for the full spec.</p>
+    </div>
+
+    <div class="arch-canvas">
+      <svg id="archDiagram" viewBox="0 0 980 520" role="img" aria-label="BMAFS architecture diagram"></svg>
+      <div class="arch-tooltip" id="archTooltip" role="tooltip" aria-hidden="true"></div>
+    </div>
+
+    <!-- Side panel for agent details -->
+    <aside class="side-panel" id="archSidePanel" aria-hidden="true" aria-label="Agent details">
+      <button class="side-panel-close" id="archSidePanelClose" aria-label="Close panel">×</button>
+      <div class="side-panel-body" id="archSidePanelBody"></div>
+    </aside>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 3 — LIVE SIMULATOR                                   -->
+  <!-- ============================================================ -->
+  <section id="simulator" class="section section-simulator">
+    <div class="section-head">
+      <p class="section-eyebrow">03 / Live simulator</p>
+      <h2 class="section-title">Drive the cluster. Watch consensus happen.</h2>
+      <p class="section-lede">Pick a scenario, fire evidence, watch the PBFT three-phase commit play out across five agents. Replica hashes converge in real time.</p>
+    </div>
+
+    <div class="sim-grid">
+      <!-- LEFT: CONTROLS -->
+      <aside class="sim-controls" aria-label="Simulator controls">
+        <div class="panel">
+          <h3 class="panel-title">Scenario</h3>
+          <div class="radio-group" id="scenarioRadios" role="radiogroup" aria-label="Scenario picker">
+            <label class="radio"><input type="radio" name="scenario" value="happy" checked /><span>Happy path</span></label>
+            <label class="radio"><input type="radio" name="scenario" value="byz-silent" /><span>One Byzantine: silent</span></label>
+            <label class="radio"><input type="radio" name="scenario" value="byz-liar" /><span>One Byzantine: liar</span></label>
+            <label class="radio"><input type="radio" name="scenario" value="byz-equiv" /><span>One Byzantine: equivocator</span></label>
+            <label class="radio"><input type="radio" name="scenario" value="two-byz" /><span>Two Byzantines</span></label>
+            <label class="radio"><input type="radio" name="scenario" value="leader-crash" /><span>Leader crash</span></label>
+            <label class="radio"><input type="radio" name="scenario" value="custom" /><span>Custom</span></label>
+          </div>
+
+          <div class="custom-fault" id="customFault" hidden>
+            <p class="panel-sub">Per-agent fault mode</p>
+            <div class="custom-fault-rows" id="customFaultRows"></div>
+            <button class="btn btn-ghost btn-sm" id="applyCustomFaults">Apply faults</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Network knobs <span class="panel-note">(animation only)</span></h3>
+          <label class="slider-row">
+            <span class="slider-label">Arrow flight <span id="latencyVal" class="slider-val">1500ms</span></span>
+            <input type="range" id="latencySlider" min="200" max="4000" step="100" value="1500" aria-label="Animation latency" />
+          </label>
+          <label class="slider-row">
+            <span class="slider-label">Narration gap <span id="narrationGapVal" class="slider-val">900ms</span></span>
+            <input type="range" id="narrationGapSlider" min="100" max="3000" step="100" value="900" aria-label="Narration pacing gap" />
+          </label>
+          <label class="slider-row">
+            <span class="slider-label">Speed <span id="speedVal" class="slider-val">1.0x</span></span>
+            <input type="range" id="speedSlider" min="0.25" max="4" step="0.25" value="1" aria-label="Animation speed" />
+          </label>
+          <label class="checkbox-row" style="display:flex;align-items:center;gap:.5rem;margin-top:.6rem;color:var(--grey);font-size:.85rem;">
+            <input type="checkbox" id="narrationToggle" checked aria-label="Narrated playback" />
+            <span>Narrated playback (queue + explain each move)</span>
+          </label>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Playback</h3>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" id="runBtn">Run</button>
+            <button class="btn btn-ghost btn-sm" id="pauseBtn">Pause</button>
+            <button class="btn btn-ghost btn-sm" id="resumeBtn" disabled>Resume</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost btn-sm" id="stepBtn" disabled>Step</button>
+            <button class="btn btn-ghost btn-sm" id="resetBtn">Reset</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Containers</h3>
+          <div class="container-rows" id="containerRows"></div>
+        </div>
+      </aside>
+
+      <!-- CENTER: CANVAS -->
+      <div class="sim-canvas-wrap">
+        <div class="phase-indicator" id="phaseIndicator" aria-label="Consensus phase indicator">
+          <span class="phase-pill" data-phase="idle">IDLE</span>
+          <span class="phase-pill" data-phase="pre_prepare">PRE-PREPARE</span>
+          <span class="phase-pill" data-phase="prepare">PREPARE</span>
+          <span class="phase-pill" data-phase="commit">COMMIT</span>
+          <span class="phase-pill" data-phase="reply">REPLY</span>
+          <span class="phase-pill" data-phase="committed">COMMITTED</span>
+        </div>
+
+        <!-- Narration banner: explains each move in plain English -->
+        <div class="narration-bar" id="narrationBar" role="status" aria-live="polite">
+          <span class="narration-icon" id="narrationIcon">·</span>
+          <div class="narration-text">
+            <span class="narration-title" id="narrationTitle">Idle</span>
+            <span class="narration-desc"  id="narrationDesc">Waiting for evidence — fire one with the Run button or pick a scenario.</span>
+          </div>
+          <span class="narration-counter" id="narrationCounter" title="messages still queued">0 queued</span>
+        </div>
+
+        <div class="sim-canvas">
+          <svg id="simRing" viewBox="-220 -220 440 440" role="img" aria-label="Live agent ring">
+            <defs>
+              <marker id="arrowHeadCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 Z" fill="#22D3EE"/>
+              </marker>
+              <marker id="arrowHeadNavy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 Z" fill="#0B1437"/>
+              </marker>
+              <marker id="arrowHeadGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 Z" fill="#34D399"/>
+              </marker>
+              <marker id="arrowHeadAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 Z" fill="#FBBF24"/>
+              </marker>
+            </defs>
+            <g id="simArrowsLayer"></g>
+            <g id="simAgentsLayer"></g>
+          </svg>
+        </div>
+
+        <div class="quorum-bar" id="quorumBar">
+          <div class="quorum-bar-head">
+            <span class="quorum-bar-title" id="quorumTitle">PREPARE: 0 / 3</span>
+            <span class="quorum-bar-need" id="quorumNeed">awaiting messages…</span>
+          </div>
+          <div class="quorum-bar-track">
+            <div class="quorum-bar-fill" id="quorumFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: INSPECTOR -->
+      <aside class="sim-inspector" aria-label="Inspector">
+        <div class="panel">
+          <h3 class="panel-title">Selected agent</h3>
+          <div id="inspectorAgent" class="inspector-empty">Click an agent on the canvas.</div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Live log <span class="panel-note">(hover to pause)</span></h3>
+          <div class="log-tail" id="logTail" tabindex="0" aria-label="Live message log"></div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Message counts</h3>
+          <div class="msg-counts" id="msgCounts"></div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Replica hashes</h3>
+          <div class="replica-rows" id="replicaRows"></div>
+          <div class="replica-badge" id="replicaBadge" hidden>✓ all replicas converged</div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Scenario narration toasts -->
+    <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 4 — SCENARIOS                                        -->
+  <!-- ============================================================ -->
+  <section id="scenarios" class="section section-scenarios">
+    <div class="section-head">
+      <p class="section-eyebrow">04 / Scenarios</p>
+      <h2 class="section-title">Pre-built demos.</h2>
+      <p class="section-lede">Each scenario drives the cluster through a specific failure mode. Use these for the oral exam.</p>
+    </div>
+
+    <div class="scenario-grid">
+      <article class="scenario-card" data-scenario="S1">
+        <button class="scenario-play" data-scenario="S1" aria-label="Run scenario S1">▶</button>
+        <h3 class="scenario-title">S1 · Happy Path</h3>
+        <p class="scenario-desc">All 5 agents honest. Fire mimikatz evidence, observe a clean PBFT round.</p>
+        <div class="scenario-banner banner-success" data-banner="S1">✓ COMMITTED — all 5 logs identical</div>
+        <button class="btn btn-ghost btn-sm" data-replay="S1">Replay</button>
+      </article>
+
+      <article class="scenario-card" data-scenario="S2">
+        <button class="scenario-play" data-scenario="S2" aria-label="Run scenario S2">▶</button>
+        <h3 class="scenario-title">S2 · One Byzantine Liar</h3>
+        <p class="scenario-desc">A4 lies. The honest 4 outvote. Fire a Cobalt Strike PCAP; commit succeeds.</p>
+        <div class="scenario-banner banner-success" data-banner="S2">✓ COMMITTED despite A4 lying</div>
+        <button class="btn btn-ghost btn-sm" data-replay="S2">Replay</button>
+      </article>
+
+      <article class="scenario-card" data-scenario="S3">
+        <button class="scenario-play" data-scenario="S3" aria-label="Run scenario S3">▶</button>
+        <h3 class="scenario-title">S3 · Two Byzantines — Bound Exceeded</h3>
+        <p class="scenario-desc">Three silent agents break the 2f+1 quorum. Liveness fails. Reset and try again.</p>
+        <div class="scenario-banner banner-danger" data-banner="S3">✗ STALLED — 2f+1 quorum unreachable</div>
+        <button class="btn btn-ghost btn-sm" data-replay="S3">Replay</button>
+      </article>
+
+      <article class="scenario-card" data-scenario="S4">
+        <button class="scenario-play" data-scenario="S4" aria-label="Run scenario S4">▶</button>
+        <h3 class="scenario-title">S4 · Leader Crash</h3>
+        <p class="scenario-desc">Stop the current primary. A view change elects a new leader; consensus continues.</p>
+        <div class="scenario-banner banner-success" data-banner="S4">✓ COMMITTED — view changed, new leader elected</div>
+        <button class="btn btn-ghost btn-sm" data-replay="S4">Replay</button>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 5 — THEORY                                           -->
+  <!-- ============================================================ -->
+  <section id="theory" class="section section-theory">
+    <div class="section-head">
+      <p class="section-eyebrow">05 / Theory</p>
+      <h2 class="section-title">The math behind the demo.</h2>
+      <p class="section-lede">Three foundational ideas that explain why this protocol works — and where it can't.</p>
+    </div>
+
+    <div class="accordion" id="theoryAccordion">
+      <!-- 5.1 -->
+      <details class="acc-item" open>
+        <summary class="acc-summary">
+          <span class="acc-num">5.1</span>
+          <span class="acc-title">Why n ≥ 3f+1</span>
+        </summary>
+        <div class="acc-body">
+          <p class="acc-text">PBFT requires that any two quorums of size 2f+1 always intersect in at least one honest agent. That forces <code>n ≥ 3f+1</code>. Drag the slider to see what cluster size each <code>f</code> demands.</p>
+          <label class="slider-row">
+            <span class="slider-label">f = <span id="theoryFVal" class="slider-val">1</span></span>
+            <input type="range" id="theoryFSlider" min="1" max="5" step="1" value="1" aria-label="Byzantine bound f" />
+          </label>
+          <p class="acc-formula" id="theoryFormula">n ≥ 3f+1 = 4 · current cluster has n=5</p>
+          <svg class="quorum-svg" id="quorumSvg" viewBox="0 0 400 220" role="img" aria-label="Two overlapping quorums"></svg>
+          <p class="acc-warning" id="theoryWarning" hidden>Quorum intersection broken — safety violated.</p>
+        </div>
+      </details>
+
+      <!-- 5.2 -->
+      <details class="acc-item">
+        <summary class="acc-summary">
+          <span class="acc-num">5.2</span>
+          <span class="acc-title">FLP Impossibility &amp; GST</span>
+        </summary>
+        <div class="acc-body">
+          <p class="acc-text">In a fully asynchronous network with even one crash failure, no deterministic protocol can guarantee both safety and liveness (FLP, 1985). PBFT survives by assuming a <em>Global Stabilization Time</em> (GST) after which messages arrive within a known bound Δ.</p>
+          <div class="gst-toggle" role="tablist" aria-label="Network mode">
+            <button class="gst-btn active" data-mode="pre" role="tab" aria-selected="true">Pre-GST</button>
+            <button class="gst-btn" data-mode="post" role="tab" aria-selected="false">Post-GST</button>
+          </div>
+          <svg class="gst-svg" id="gstSvg" viewBox="0 0 600 140" role="img" aria-label="Message latency under GST"></svg>
+        </div>
+      </details>
+
+      <!-- 5.3 -->
+      <details class="acc-item">
+        <summary class="acc-summary">
+          <span class="acc-num">5.3</span>
+          <span class="acc-title">Quorum Math Calculator</span>
+        </summary>
+        <div class="acc-body">
+          <p class="acc-text">Plug in any cluster size to see the Byzantine tolerance and the required quorum.</p>
+          <label class="calc-row">
+            <span>n =</span>
+            <input type="number" id="quorumN" min="1" max="99" value="5" aria-label="Cluster size n" />
+          </label>
+          <div class="calc-output" id="quorumCalcOut"></div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 6 — TEAM                                             -->
+  <!-- ============================================================ -->
+  <section id="team" class="section section-team">
+    <div class="section-head">
+      <p class="section-eyebrow">06 / Team</p>
+      <h2 class="section-title">Authors.</h2>
+      <p class="section-lede">CCY3302 group project. Each member owns two of the six DSS primitives.</p>
+    </div>
+
+    <div class="team-grid">
+      <article class="team-card">
+        <div class="team-avatar" aria-hidden="true">RA</div>
+        <h3 class="team-name">Raghda Ashraf</h3>
+        <p class="team-id">STUDENT-ID-TBD</p>
+        <ul class="team-roles">
+          <li>Infrastructure estimation</li>
+          <li>Fault tolerance &amp; failure model</li>
+        </ul>
+      </article>
+
+      <article class="team-card">
+        <div class="team-avatar" aria-hidden="true">AA</div>
+        <h3 class="team-name">Ali Ayman</h3>
+        <p class="team-id">STUDENT-ID-TBD</p>
+        <ul class="team-roles">
+          <li>Message ordering</li>
+          <li>Broadcasting protocol (sync + async)</li>
+        </ul>
+      </article>
+
+      <article class="team-card">
+        <div class="team-avatar" aria-hidden="true">AK</div>
+        <h3 class="team-name">Ahmed Khaled</h3>
+        <p class="team-id">STUDENT-ID-TBD</p>
+        <ul class="team-roles">
+          <li>Leader election</li>
+          <li>Replicated State Machine</li>
+        </ul>
+      </article>
+    </div>
+
+    <footer class="page-footer">
+      <p>BMAFS — built for CCY3302 Distributed Systems Security · Spring 2026</p>
+    </footer>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- HELP MODAL                                                   -->
+  <!-- ============================================================ -->
+  <div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card">
+      <button class="modal-close" id="helpClose" aria-label="Close help">×</button>
+      <h2 id="helpTitle">Keyboard shortcuts</h2>
+      <dl class="kbd-list">
+        <dt><kbd>Space</kbd></dt><dd>Pause / resume animation</dd>
+        <dt><kbd>→</kbd></dt><dd>Step forward (when paused)</dd>
+        <dt><kbd>R</kbd></dt><dd>Reset simulator</dd>
+        <dt><kbd>1</kbd> – <kbd>4</kbd></dt><dd>Quick-load scenarios S1 – S4</dd>
+        <dt><kbd>?</kbd></dt><dd>Show this help</dd>
+      </dl>
+      <p class="help-note">Tip: hover the live log to pause auto-scroll. Click any agent on the simulator canvas to inspect it.</p>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
